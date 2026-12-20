@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#eef1f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Piano Score Studio</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
 <header class="app-header">
@@ -59,7 +59,7 @@
       <p class="loop-info" id="loop-notice" aria-live="polite"></p>
     </section>
   </aside>
-  <section class="score-panel" aria-label="악보 및 재생">
+  <section class="score-panel" id="score-panel" aria-label="악보 및 재생">
     <div class="transport">
       <div class="player-controls">
         <button class="play" type="button" id="play" disabled aria-keyshortcuts="Space">재생</button>
@@ -81,6 +81,7 @@
           <option value="1.5">1.5×</option>
         </select>
       </label>
+      <button class="secondary" id="full-screen" type="button" aria-controls="score-panel" aria-expanded="false">전체화면</button>
     </div>
     <nav class="page-toolbar" aria-label="악보 페이지">
       <span id="page-indicator" aria-live="polite">—</span>

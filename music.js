@@ -290,8 +290,13 @@ function musicText(parent, x, y, symbol, size = 23) {
   svg(parent, "text", { x, y, "font-size": size, class: "music-symbol" }, symbol);
 }
 
+const staffTop = 46;
+const staffSpace = 10;
+const staffStep = staffSpace / 2;
+const staffHeight = 4 * staffSpace;
+
 function staffBottom(staff) {
-  return 78 + (staff - 1) * 83;
+  return staffTop + staffHeight + (staff - 1) * (staffHeight + 52);
 }
 
 function pitchRow(note, clef) {
@@ -308,23 +313,23 @@ function header(svgRow, bar, staff, x, includeMeter, includeClef = true, include
   const clef = getClef(bar, staff);
   if (includeClef) {
     const symbol = ({ F: "𝄢", C: "𝄡" })[clef.sign] || "𝄞";
-    musicText(svgRow, x + 5, bottom - (clef.line - 1) * 8 + (clef.sign === "F" ? 18 : 1), symbol, 30);
+    musicText(svgRow, x + 5, bottom - (clef.line - 1) * staffSpace + (clef.sign === "F" ? 22.5 : 1), symbol, 37.5);
   }
-  let left = x + (includeClef ? 32 : 4);
+  let left = x + (includeClef ? 38 : 4);
   if (includeKey && bar.fifths) {
     const isSharp = bar.fifths > 0;
     const heights = clef.sign === "F"
       ? (isSharp ? [6, 3, 7, 4, 1, 5, 2] : [2, 5, 1, 4, 0, 3, -1])
       : (isSharp ? [8, 5, 9, 6, 3, 7, 4] : [4, 7, 3, 6, 2, 5, 1]);
     heights.slice(0, Math.abs(bar.fifths)).forEach((height, index) => {
-      musicText(svgRow, left + index * 10, bottom - height * 4 + 4, isSharp ? "♯" : "♭", 15);
+      musicText(svgRow, left + index * 12, bottom - height * staffStep + 5, isSharp ? "♯" : "♭", 18);
     });
-    left += 5 + Math.abs(bar.fifths) * 10;
+    left += 5 + Math.abs(bar.fifths) * 12;
   }
   if (includeMeter) {
-    svg(svgRow, "text", { x: left + 9, y: bottom - 18, class: "meter", "text-anchor": "middle" }, bar.meter.beats);
-    svg(svgRow, "text", { x: left + 9, y: bottom - 2, class: "meter", "text-anchor": "middle" }, bar.meter.denominator);
-    left += 25;
+    svg(svgRow, "text", { x: left + 11, y: bottom - 22, class: "meter", "text-anchor": "middle" }, bar.meter.beats);
+    svg(svgRow, "text", { x: left + 11, y: bottom - 3, class: "meter", "text-anchor": "middle" }, bar.meter.denominator);
+    left += 29;
   }
   return left + 4 - x;
 }
@@ -337,32 +342,32 @@ const flagLevels = { eighth: 1, "16th": 2, "32nd": 3, "64th": 4, "128th": 5 };
 function drawNote(parent, note, x, row, bottom, previousRow) {
   const up = note.stem ? note.stem !== "down" : row < 4;
   if (note.rest) {
-    musicText(parent, x - 4.5, bottom - 16, restGlyphs[note.type] || restGlyphs.quarter, 28);
+    musicText(parent, x - 5.5, bottom - staffHeight / 2, restGlyphs[note.type] || restGlyphs.quarter, 33);
     for (let dot = 0; dot < note.dots; dot += 1) svg(parent, "circle", {
-      cx: x + 9 + dot * 4, cy: bottom - 17, r: 1.25, fill: "currentColor",
+      cx: x + 11 + dot * 4.5, cy: bottom - staffHeight / 2 - 1, r: 1.45, fill: "currentColor",
     });
     return null;
   }
-  const headX = x + (note.chord && Math.abs(row - previousRow) === 1 ? (up ? 6 : -6) : 0)
-    - (note.grace ? 10 : 0);
-  const y = bottom - row * 4;
-  const r = note.grace ? 3.2 : note.type === "whole" ? 5.8 : 4.7;
+  const headX = x + (note.chord && Math.abs(row - previousRow) === 1 ? (up ? 7.5 : -7.5) : 0)
+    - (note.grace ? 12 : 0);
+  const y = bottom - row * staffStep;
+  const r = note.grace ? 3.8 : note.type === "whole" || note.type === "breve" ? 7.1 : 5.7;
   for (let ledger = 10; ledger <= row; ledger += 2) {
-    line(parent, headX - 7, bottom - ledger * 4, headX + 7, bottom - ledger * 4);
+    line(parent, headX - 8.5, bottom - ledger * staffStep, headX + 8.5, bottom - ledger * staffStep, 1.15);
   }
   for (let ledger = -2; ledger >= row; ledger -= 2) {
-    line(parent, headX - 7, bottom - ledger * 4, headX + 7, bottom - ledger * 4);
+    line(parent, headX - 8.5, bottom - ledger * staffStep, headX + 8.5, bottom - ledger * staffStep, 1.15);
   }
-  if (accidentals[note.accidental]) musicText(parent, headX - 15, y + 4, accidentals[note.accidental], 15);
+  if (accidentals[note.accidental]) musicText(parent, headX - 18, y + 5, accidentals[note.accidental], 18);
   const hollow = note.type === "whole" || note.type === "half" || note.type === "breve";
-  svg(parent, "ellipse", { cx: headX, cy: y, rx: r, ry: note.grace ? 2.1 : 3.5,
-    fill: hollow ? "#fffefd" : "currentColor", stroke: "currentColor", "stroke-width": hollow ? 1.4 : 0.6,
+  svg(parent, "ellipse", { cx: headX, cy: y, rx: r, ry: note.grace ? 2.5 : 4.25,
+    fill: hollow ? "#fffefd" : "currentColor", stroke: "currentColor", "stroke-width": hollow ? 2.3 : 0.7,
     transform: "rotate(-16 " + headX + " " + y + ")" });
   const side = up ? 1 : -1;
-  const stemX = headX + side * (r - 0.9);
-  const endY = y - side * (note.grace ? 20 : 29);
+  const stemX = headX + side * (r - 1.1);
+  const endY = y - side * (note.grace ? 23 : 35);
   if (note.type !== "whole" && note.type !== "breve" && note.stem !== "none" && !note.chord) {
-    line(parent, stemX, y, stemX, endY, 1.15);
+    line(parent, stemX, y, stemX, endY, 1.35);
   }
   const flags = flagLevels[note.type] || 0;
   if (!note.beam && !note.chord && note.stem !== "none") {
@@ -373,7 +378,8 @@ function drawNote(parent, note, x, row, bottom, previousRow) {
     }
   }
   for (let dot = 0; dot < note.dots; dot += 1) svg(parent, "circle", {
-    cx: headX + 8 + dot * 4, cy: y - (row % 2 === 0 ? 3 : 0), r: 1.25, fill: "currentColor",
+    cx: headX + r + 5 + dot * 4.5, cy: y - (row % 2 === 0 ? staffStep - 1 : 0),
+    r: 1.45, fill: "currentColor",
   });
   return { x: stemX, y: endY, up, flags, headX, headY: y };
 }
@@ -390,13 +396,13 @@ function beamNotes(parent, points) {
     ? Math.min(value, point.y - (point.x - first.x) * slope)
     : Math.max(value, point.y - (point.x - first.x) * slope), first.y);
   const height = x => base + (x - first.x) * slope;
-  for (const point of points) line(parent, point.x, point.y, point.x, height(point.x), 1.1);
-  line(parent, first.x, height(first.x), last.x, height(last.x), 3);
+  for (const point of points) line(parent, point.x, point.y, point.x, height(point.x), 1.3);
+  line(parent, first.x, height(first.x), last.x, height(last.x), 3.5);
   for (let index = 1; index < points.length; index += 1) {
     const before = points[index - 1];
     const next = points[index];
     for (let extra = 1; extra < Math.min(before.flags, next.flags); extra += 1) {
-      const offset = direction * extra * 4;
+      const offset = direction * extra * staffStep;
       line(parent, before.x, height(before.x) + offset, next.x, height(next.x) + offset, 2);
     }
   }
@@ -423,20 +429,23 @@ function renderBar(row, part, index, x, width, atStart, selectMeasure) {
   const includeKey = atStart || prior?.fifths !== bar.fifths;
   const measure = svg(row, "g", { class: "measure", "data-measure": index,
     tabindex: "0", role: "button", "aria-label": bar.number + "마디로 이동" });
-  svg(measure, "rect", { class: "measure-area", x: x + 0.5, y: 38, width: width - 1, height: bottom - 24, rx: 4 });
+  svg(measure, "rect", { class: "measure-area", x: x + 0.5, y: staffTop - 8,
+    width: width - 1, height: bottom - staffTop + 22, rx: 4 });
   for (let staff = 1; staff <= part.staffCount; staff += 1) {
     const lower = staffBottom(staff);
     for (let staffLine = 0; staffLine < 5; staffLine += 1) {
-      line(measure, x, lower - staffLine * 8, x + width, lower - staffLine * 8, 0.8);
+      const y = lower - staffLine * staffSpace;
+      line(measure, x, y, x + width, y, 1.1);
     }
   }
-  line(measure, x + width, 46, x + width, bottom, bar.doubleBar === "light-heavy" ? 2.8 : 0.9);
-  if (bar.doubleBar) line(measure, x + width - 4, 46, x + width - 4, bottom, 0.9);
+  line(measure, x + width, staffTop, x + width, bottom, bar.doubleBar === "light-heavy" ? 2.8 : 1);
+  if (bar.doubleBar) line(measure, x + width - 4, staffTop, x + width - 4, bottom);
   if (atStart) {
-    line(measure, x, 46, x, bottom, 1.2);
+    line(measure, x, staffTop, x, bottom, 1.25);
     if (part.staffCount > 1) svg(measure, "path", {
-      d: "M " + (x - 3) + " 46 C " + (x - 17) + " 52 " + (x - 6) + " " + (bottom / 2 + 12) +
-         " " + (x - 18) + " " + ((bottom + 46) / 2) + " C " + (x - 6) + " " + (bottom / 2 + 35) +
+      d: "M " + (x - 3) + " " + staffTop + " C " + (x - 17) + " " + (staffTop + 6) + " " +
+         (x - 6) + " " + (bottom / 2 + 12) + " " + (x - 18) + " " + ((bottom + staffTop) / 2) +
+         " C " + (x - 6) + " " + (bottom / 2 + 35) +
          " " + (x - 17) + " " + (bottom - 6) + " " + (x - 3) + " " + bottom,
       fill: "none", stroke: "currentColor", "stroke-width": 1.5,
     });
@@ -459,10 +468,10 @@ function renderBar(row, part, index, x, width, atStart, selectMeasure) {
       const lower = staffBottom(staff);
       for (const side of [bar.startRepeat ? x + pad + 3 : null, bar.endRepeat ? x + width - 4 : null]) {
         if (side === null) continue;
-        line(measure, side, lower - 32, side, lower, 2.5);
+        line(measure, side, lower - staffHeight, side, lower, 2.5);
         const dotsX = side < x + width / 2 ? side + 5 : side - 6;
-        for (const offset of [12, 20]) svg(measure, "circle", {
-          cx: dotsX, cy: lower - offset, r: 1.5, fill: "currentColor",
+        for (const offset of [1.5, 2.5]) svg(measure, "circle", {
+          cx: dotsX, cy: lower - offset * staffSpace, r: 1.65, fill: "currentColor",
         });
       }
     }
@@ -470,7 +479,7 @@ function renderBar(row, part, index, x, width, atStart, selectMeasure) {
   const firstNote = x + pad + (bar.startRepeat ? 22 : 16);
   const content = Math.max(25, x + width - firstNote - (bar.endRepeat ? 17 : 9));
   const playhead = svg(measure, "line", {
-    class: "measure-marker", x1: firstNote, y1: 42, x2: firstNote, y2: bottom + 4,
+    class: "measure-marker", x1: firstNote, y1: staffTop - 4, x2: firstNote, y2: bottom + 4,
     "vector-effect": "non-scaling-stroke", "aria-hidden": "true",
   });
   const beams = new Map();

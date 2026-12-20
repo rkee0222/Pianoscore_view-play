@@ -1,4 +1,4 @@
-import { displayBpm, exportTempo, readScore, showNotation, tempoSetting, timeline } from "./music.js";
+import { displayBpm, exportTempo, readScore, showNotation, tempoSetting, timeline } from "./music.js?v=2";
 import { decodeMusicXML, readScoreFile } from "./score-file.js";
 
 const byId = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const controls = Object.fromEntries([
   "notation", "score-scroll", "play", "stop", "seek", "time", "speed", "loop",
   "loop-start", "loop-end", "loop-notice",
   "tempo-form", "tempo-unit", "tempo-bpm", "apply-tempo", "save-tempo", "tempo-status",
-  "previous-page", "next-page", "page-indicator", "auto-page",
+  "previous-page", "next-page", "page-indicator", "auto-page", "score-panel", "full-screen",
 ].map(id => [id, byId(id)]));
 
 let score = null;
@@ -34,6 +34,8 @@ let highlighted = -1;
 let loop = null;
 let pagination = null;
 let shownPage = -1;
+let outerScrollTop = 0;
+let enteringFullscreen = false;
 const activeNotes = new Set();
 
 function timeLabel(seconds) {
@@ -119,6 +121,50 @@ function showPage(index) {
   controls["previous-page"].disabled = index === 0;
   controls["next-page"].disabled = index + 1 === pagination.pages.length;
   controls["score-scroll"].scrollTop = 0;
+}
+
+function setScoreExpanded(expanded) {
+  const root = document.documentElement;
+  if (root.classList.contains("score-expanded") === expanded) return;
+  root.classList.toggle("score-expanded", expanded);
+  const button = controls["full-screen"];
+  button.setAttribute("aria-expanded", String(expanded));
+  button.textContent = expanded ? "전체화면 닫기" : "전체화면";
+  if (!expanded) window.scrollTo(0, outerScrollTop);
+  button.focus({ preventScroll: true });
+  if (playing && controls["auto-page"].checked && pagination.pageByMeasure[highlighted] === shownPage) {
+    keepMeasureVisible(pagination.markers[highlighted].measure);
+  }
+}
+
+async function toggleScoreFullscreen() {
+  if (enteringFullscreen) return;
+  const panel = controls["score-panel"];
+  if (document.fullscreenElement === panel) {
+    try {
+      await document.exitFullscreen();
+    } catch {
+      if (document.fullscreenElement !== panel) setScoreExpanded(false);
+    }
+    return;
+  }
+  if (document.documentElement.classList.contains("score-expanded")) {
+    setScoreExpanded(false);
+    return;
+  }
+  outerScrollTop = window.scrollY;
+  if (document.fullscreenEnabled && panel.requestFullscreen) {
+    enteringFullscreen = true;
+    try {
+      await panel.requestFullscreen();
+      return;
+    } catch {
+      // Keep the score enlarged if the browser does not grant native fullscreen.
+    } finally {
+      enteringFullscreen = false;
+    }
+  }
+  setScoreExpanded(true);
 }
 
 function updateTempoDisplay() {
@@ -292,6 +338,15 @@ function playTone(midi, start, duration) {
   };
 }
 
+function keepMeasureVisible(measure) {
+  const scroll = controls["score-scroll"];
+  const target = measure.getBoundingClientRect();
+  const viewport = scroll.getBoundingClientRect();
+  if (target.bottom > viewport.bottom - 8 || target.top < viewport.top) {
+    scroll.scrollTop += target.top - viewport.top - 20;
+  }
+}
+
 function updatePosition(follow = false, forcePage = false) {
   if (!track) return;
   controls.seek.value = String(position);
@@ -310,12 +365,7 @@ function updatePosition(follow = false, forcePage = false) {
   pagination.markers[highlighted]?.measure.classList.remove("current");
   measure.classList.add("current");
   if (follow && controls["auto-page"].checked && page === shownPage) {
-    const scroll = controls["score-scroll"];
-    const target = measure.getBoundingClientRect();
-    const viewport = scroll.getBoundingClientRect();
-    if (target.bottom > viewport.bottom - 8 || target.top < viewport.top) {
-      scroll.scrollTop += target.top - viewport.top - 20;
-    }
+    keepMeasureVisible(measure);
   }
   highlighted = current;
 }
@@ -411,6 +461,10 @@ controls["tempo-form"].addEventListener("submit", event => { event.preventDefaul
 controls["save-tempo"].addEventListener("click", saveTempo);
 controls["previous-page"].addEventListener("click", () => showPage(shownPage - 1));
 controls["next-page"].addEventListener("click", () => showPage(shownPage + 1));
+controls["full-screen"].addEventListener("click", toggleScoreFullscreen);
+controls["score-panel"].addEventListener("fullscreenchange", () => {
+  setScoreExpanded(document.fullscreenElement === controls["score-panel"]);
+});
 controls["auto-page"].addEventListener("change", () => {
   if (controls["auto-page"].checked && pagination) updatePosition(true, true);
 });
@@ -428,6 +482,12 @@ for (const input of [controls["loop-start"], controls["loop-end"]]) {
   input.addEventListener("change", () => { if (loop) updateLoop(true); });
 }
 document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !document.fullscreenElement &&
+      document.documentElement.classList.contains("score-expanded")) {
+    event.preventDefault();
+    setScoreExpanded(false);
+    return;
+  }
   if (event.code !== "Space" || event.repeat || event.defaultPrevented ||
       event.target.closest("input, button, select, textarea, a, .measure")) return;
   event.preventDefault();
