@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="MusicXML 피아노 악보를 열어 재생하고, 자동 페이지 넘김과 템포 조절로 연습하세요.">
+<meta name="theme-color" content="#eef1f7">
+<title>Piano Score Studio</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">♩</span>
+    <h1>Piano Score Studio</h1>
+  </div>
+</header>
+<main class="workspace">
+  <aside class="sidebar" aria-label="악보 및 재생 설정">
+    <section class="panel">
+      <h2>악보 가져오기</h2>
+      <label class="drop" id="drop" for="score-file">
+        <span class="drop-icon" aria-hidden="true">↑</span>
+        <span class="drop-title">파일 선택</span>
+        <span>파일 앱에 저장한 악보를 열어요</span>
+        <input id="score-file" type="file">
+      </label>
+      <p class="types">MusicXML · MXL · XML</p>
+      <p class="file-status" id="file-status" role="status" hidden></p>
+      <div class="transfer">
+        <button type="button" class="text-button" id="sample">샘플 악보 열기</button>
+      </div>
+    </section>
+    <section class="panel tempo-panel">
+      <h2>악보 템포</h2>
+      <form id="tempo-form" novalidate>
+        <label class="form-field" for="tempo-bpm">
+          <span id="tempo-unit">4분음표 기준 BPM</span>
+          <input type="number" id="tempo-bpm" inputmode="decimal" min="1" step="any" disabled>
+        </label>
+        <button class="primary" id="apply-tempo" type="submit" disabled>적용</button>
+      </form>
+      <button class="text-button" id="save-tempo" type="button" disabled>MusicXML로 저장</button>
+      <p class="file-status" id="tempo-status" role="status" hidden></p>
+    </section>
+    <section class="panel loop-panel">
+      <h2>구간 반복</h2>
+      <div class="loop-fields">
+        <label class="form-field">시작 마디
+          <input id="loop-start" type="number" min="1" value="1">
+        </label>
+        <label class="form-field">끝 마디
+          <input id="loop-end" type="number" min="1" value="4">
+        </label>
+      </div>
+      <button id="loop" type="button" class="secondary" aria-pressed="false" disabled>반복 켜기</button>
+      <p class="loop-info" id="loop-notice" aria-live="polite"></p>
+    </section>
+  </aside>
+  <section class="score-panel" aria-label="악보 및 재생">
+    <div class="transport">
+      <div class="player-controls">
+        <button class="play" type="button" id="play" disabled aria-keyshortcuts="Space">재생</button>
+        <button type="button" class="quiet" id="stop" disabled>정지</button>
+      </div>
+      <div class="position">
+        <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="재생 위치" disabled>
+        <span id="time">0:00 / 0:00</span>
+      </div>
+      <label class="speed" for="speed">
+        <span>속도</span>
+        <select id="speed">
+          <option value="0.5">0.5×</option>
+          <option value="0.65">0.65×</option>
+          <option value="0.75">0.75×</option>
+          <option value="0.9">0.9×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+        </select>
+      </label>
+    </div>
+    <nav class="page-toolbar" aria-label="악보 페이지">
+      <span id="page-indicator" aria-live="polite">—</span>
+      <label class="follow-toggle">
+        <input id="auto-page" type="checkbox" checked>
+        자동 페이지 넘김
+      </label>
+    </nav>
+    <div class="score-reader">
+      <button class="page-arrow" id="previous-page" type="button" aria-label="이전 페이지" aria-controls="notation" disabled>
+        <span aria-hidden="true">‹</span>
+      </button>
+      <div id="score-scroll" class="score-scroll">
+        <article class="paper">
+          <div class="paper-header">
+            <h2 id="score-title">악보를 열어 주세요</h2>
+            <p id="composer" hidden></p>
+            <p id="score-filename" hidden></p>
+            <label class="form-field part-selector" id="part-field" hidden>
+              악기
+              <select id="parts"></select>
+            </label>
+          </div>
+          <div id="notation" aria-label="악보"></div>
+          <p class="score-hint" id="score-hint" hidden>마디를 탭하면 그 위치부터 재생할 수 있어요.</p>
+        </article>
+      </div>
+      <button class="page-arrow" id="next-page" type="button" aria-label="다음 페이지" aria-controls="notation" disabled>
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
